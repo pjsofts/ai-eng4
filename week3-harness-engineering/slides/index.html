@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 3 · Harness Engineering — Slides</title>
+<link rel="icon" href="logo-mark.png">
+<style>
+@font-face { font-family: "Space Grotesk"; font-weight: 400 700; font-display: swap; src: url("fonts/space-grotesk.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: swap; src: url("fonts/inter.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("fonts/jetbrains-mono.woff2") format("woff2"); }
+
+/* The same brand as the course site: the studio. Brick white, denim navy, chair red, sticky-note yellow. */
+:root {
+  --paper: #f5f6f3; --paper-2: #e6e9e8; --card: #ffffff;
+  --ink: #1d2a44; --ink-soft: #4b5568;
+  --violet: #d42f26; --violet-deep: #a8231c; --violet-wash: #fbe6e4;
+  --gold: #f6d64a; --gold-deep: #8a5a26; --gold-wash: #fdf3c4;
+  --teal: #0f8f80; --teal-wash: #ddf3ef;
+  --rose: #c2416b;
+  --term-green: #7ddca4;
+  --rule: rgba(29, 42, 68, 0.12);
+  --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { overflow: hidden; background: #0b0918; font-family: var(--sans); color: var(--ink); }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); }
+
+.viewport { position: fixed; inset: 0 0 52px 0; display: grid; place-items: center; }
+.stage { width: 1280px; height: 720px; position: relative; transform: scale(var(--s, 1)); flex: none; }
+
+/* ---------------- a slide ---------------- */
+.slide { position: absolute; inset: 0; display: none; flex-direction: column; padding: 60px 84px 80px; background: var(--paper); overflow: hidden; box-shadow: 0 40px 80px -40px rgba(0,0,0,.8); }
+.slide.on { display: flex; }
+.slide.ink { background: var(--ink); color: #d9d3f5; }
+
+/* smooth: each slide's content eases in, and lists arrive one item after another */
+@media (prefers-reduced-motion: no-preference) {
+  .slide.on > *:not(.sfoot) { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+  .slide.on > *:nth-child(2):not(.sfoot) { animation-delay: .07s; }
+  .slide.on > *:nth-child(3):not(.sfoot) { animation-delay: .14s; }
+  .slide.on .pts li, .slide.on .agenda li, .slide.on .tbl tbody tr, .slide.on .col, .slide.on .check li, .slide.on .box, .slide.on .ring > div { animation: rise .45s cubic-bezier(.2, .7, .2, 1) both; }
+  .slide.on .pts li:nth-child(2), .slide.on .agenda li:nth-child(2), .slide.on .tbl tbody tr:nth-child(2), .slide.on .col:nth-child(2), .slide.on .check li:nth-child(2), .slide.on .ring > div:nth-child(2) { animation-delay: .08s; }
+  .slide.on .pts li:nth-child(3), .slide.on .agenda li:nth-child(3), .slide.on .tbl tbody tr:nth-child(3), .slide.on .check li:nth-child(3), .slide.on .ring > div:nth-child(3) { animation-delay: .16s; }
+  .slide.on .pts li:nth-child(4), .slide.on .agenda li:nth-child(4), .slide.on .tbl tbody tr:nth-child(4), .slide.on .check li:nth-child(4), .slide.on .ring > div:nth-child(4) { animation-delay: .24s; }
+  .slide.on .pts li:nth-child(5), .slide.on .agenda li:nth-child(5), .slide.on .tbl tbody tr:nth-child(5), .slide.on .check li:nth-child(5), .slide.on .ring > div:nth-child(5) { animation-delay: .32s; }
+  .slide.on .agenda li:nth-child(n+6), .slide.on .tbl tbody tr:nth-child(n+6), .slide.on .check li:nth-child(n+6), .slide.on .ring > div:nth-child(n+6) { animation-delay: .4s; }
+  .slide.on .term .hl { animation: glow 1.4s .5s ease-out both; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes glow { from { background: transparent; box-shadow: none; } }
+
+.lbl { display: inline-flex; align-items: center; gap: .6ch; font: 600 14px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--violet-deep); }
+.lbl::before { content: ""; width: 22px; height: 2px; background: var(--violet); }
+.lbl.gold { color: var(--gold-deep); } .lbl.gold::before { background: var(--gold-deep); }
+.hd { margin-bottom: 30px; }
+.hd h2 { margin-top: 14px; font-size: 52px; }
+.hd-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.demo { flex: none; margin-top: 2px; font: 600 15px var(--mono); padding: 7px 13px; border-radius: 8px; background: var(--ink); color: var(--gold); letter-spacing: .02em; }
+
+.sfoot { position: absolute; left: 84px; right: 84px; bottom: 26px; display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--rule); font: 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.sfoot .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--violet-deep); }
+.sfoot img { width: 20px; height: 20px; border-radius: 5px; }
+.ink .sfoot { border-top-color: rgba(233,228,255,.14); color: #8e87b8; }
+.ink .sfoot .brand { color: #c3bce8; }
+
+.note { margin-top: auto; padding: 15px 22px; font-size: 21px; line-height: 1.45; background: var(--gold-wash); border-left: 4px solid var(--gold); border-radius: 3px; }
+.note b { font-weight: 650; }
+
+/* title */
+.s-title { justify-content: center; }
+.title-body { position: relative; }
+.s-title h1 { margin-top: 26px; font-size: 96px; line-height: .98; }
+.s-title { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='68'%3E%3Cg stroke='%231d2a44' stroke-opacity='.06' fill='none'%3E%3Cpath d='M0 .5H96M0 34.5H96M.5 0V34M48.5 34V68'/%3E%3C/g%3E%3C/svg%3E"); background-size: 96px 68px; }
+.s-title .lbl.gold { padding: 7px 12px; background: var(--gold); color: var(--ink); border-radius: 2px; transform: rotate(-1.5deg); box-shadow: 0 6px 10px -6px rgba(29,42,68,.45); }
+.s-title .lbl.gold::before { display: none; }
+.mark-gold { background: linear-gradient(transparent 62%, var(--gold) 62%, var(--gold) 94%, transparent 94%); padding: 0 .06em; }
+.title-sub { margin-top: 28px; font-size: 27px; max-width: 38ch; color: var(--ink-soft); line-height: 1.4; }
+.title-by { display: flex; align-items: center; gap: 18px; margin-top: 50px; }
+.title-by img { width: 52px; height: 52px; border-radius: 12px; }
+.title-by strong { display: block; font: 700 26px var(--display); }
+.title-by span { font: 15px var(--mono); color: var(--ink-soft); }
+
+/* section / statement / end */
+.mid { margin: auto 0; }
+.sec-n { font: 600 30px var(--mono); color: var(--gold); letter-spacing: .1em; }
+.s-section .mid::before { content: ""; display: block; width: 96px; height: 6px; background: var(--gold); margin-bottom: 40px; }
+.s-section h2 { margin-top: 18px; font-size: 100px; color: #fff; }
+.s-section p { margin-top: 26px; font-size: 30px; color: #a49dd0; }
+.s-section .pain { margin-top: 34px; font: 500 24px var(--mono); color: var(--gold); }
+.stmt { font: 700 66px/1.08 var(--display); letter-spacing: -0.03em; color: #fff; max-width: 21ch; text-wrap: balance; }
+.stmt-sub { margin-top: 34px; font-size: 28px; line-height: 1.4; color: #a49dd0; max-width: 50ch; padding-left: 22px; border-left: 4px solid var(--gold); }
+.end-body h2 { font-size: 84px; color: #fff; }
+.end-body p { margin-top: 22px; font-size: 26px; color: #a49dd0; max-width: 46ch; line-height: 1.45; }
+.end-body img { width: 130px; height: 130px; border-radius: 16px; margin-bottom: 30px; }
+
+/* agenda */
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+.agenda li { display: grid; grid-template-columns: 56px 380px 1fr; align-items: baseline; gap: 18px; padding: 13px 22px; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--violet); border-radius: 10px; }
+.agenda .n { font: 600 21px var(--mono); color: var(--violet-deep); }
+.agenda .t { font: 700 26px var(--display); letter-spacing: -0.02em; }
+.agenda .l { font-size: 18px; color: var(--ink-soft); }
+.agenda.two { grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.agenda.two li { grid-template-columns: 48px 1fr; padding: 12px 20px; }
+.agenda.two .t { display: block; font-size: 25px; }
+.agenda.two .l { display: block; margin-top: 2px; }
+.agenda.two li.part { border-left-color: var(--teal); }
+.agenda.two li.part .n { color: var(--teal); }
+
+/* points */
+.pts { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.pts li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; font-size: 25px; line-height: 1.38; color: var(--ink-soft); }
+.pts .n { font: 600 20px var(--mono); color: var(--violet); padding-top: 4px; }
+.pts strong { display: block; color: var(--ink); font: 700 1em var(--display); letter-spacing: -0.01em; }
+.pts .rest { font-size: .88em; }
+.pts.dense { gap: 14px; }
+.pts.dense li { font-size: 23px; }
+
+/* compare */
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-bottom: 24px; }
+.cmp.three { grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+.col { padding: 24px 28px; border-radius: 12px; border: 1px solid var(--rule); }
+.col h3 { font-size: 28px; margin-bottom: 14px; }
+.col ul { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.col li { font-size: 21px; line-height: 1.38; color: var(--ink-soft); }
+.col.violet { background: var(--violet-wash); border-color: rgba(212,47,38,.25); }
+.col.gold { background: var(--gold-wash); border-color: rgba(201,163,56,.4); }
+.col.teal { background: var(--teal-wash); border-color: rgba(15,143,128,.3); }
+.col.ink { background: var(--ink); border-color: var(--ink); }
+.col.ink h3 { color: #fff; } .col.ink li { color: #c3bce8; }
+.col pre { margin: 12px 0 0; font: 16px/1.5 var(--mono); white-space: pre-wrap; }
+.col.ink pre { color: var(--gold); }
+
+/* code */
+.code-grid { display: grid; grid-template-columns: .5fr 1.5fr; gap: 36px; align-items: center; flex: 1; min-height: 0; }
+.code-copy h2 { margin-top: 14px; font-size: 44px; }
+.code-copy p { margin-top: 20px; font-size: 21px; line-height: 1.5; color: var(--ink-soft); }
+.code-copy .demo { display: inline-block; margin-top: 22px; }
+.term { font-variant-ligatures: none; background: var(--ink); border-radius: 14px; overflow: hidden; font-family: var(--mono); box-shadow: 0 2px 4px rgba(29,42,68,.06), 0 14px 26px -16px rgba(29,42,68,.4); }
+.term-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: #121b2e; border-bottom: 1px solid rgba(233,228,255,.12); }
+.term-bar i { width: 11px; height: 11px; border-radius: 50%; background: #3b4566; }
+.term-bar i:first-child { background: var(--gold); }
+.term-bar span { margin-left: auto; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #8790b3; }
+.term-body { padding: 18px 22px 22px; color: #e9e4ff; font-size: 16.5px; line-height: 1.58; }
+.term-body .l { display: block; white-space: pre; min-height: 1.58em; }
+.term .k { color: #b9a6ff; } .term .s { color: var(--term-green); } .term .c { color: #8f97bd; font-style: italic; } .term .n { color: #ffb37a; }
+.term .hl { background: rgba(246,214,74,.16); box-shadow: -22px 0 0 rgba(246,214,74,.16), 22px 0 0 rgba(246,214,74,.16); }
+.term .bad { color: #ff8f86; } .term .ok { color: var(--term-green); }
+
+/* table */
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 21px; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.tbl thead th { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; padding: 13px 20px; background: var(--ink); color: #fff; text-align: left; }
+.tbl tbody th { font: 700 22px var(--display); text-align: left; padding: 12px 20px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.tbl td { padding: 12px 20px; color: var(--ink-soft); border-bottom: 1px solid var(--rule); }
+.tbl tbody tr:last-child > * { border-bottom: 0; }
+.tbl td:last-child { font-family: var(--mono); font-size: 18px; color: var(--violet-deep); }
+.tbl.plain td:last-child { font-family: var(--sans); font-size: 21px; color: var(--ink-soft); }
+.tbl.small { font-size: 19px; } .tbl.small tbody th { font-size: 20px; padding: 10px 20px; } .tbl.small td { padding: 10px 20px; }
+
+/* the harness picture */
+.harness { flex: 1; display: grid; grid-template-columns: 1fr 300px 1fr; gap: 22px; align-items: center; }
+.ring { display: grid; gap: 14px; }
+.ring > div { padding: 13px 18px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--teal); }
+.ring b { display: block; font: 700 21px var(--display); }
+.ring span { display: block; font-size: 16px; color: var(--ink-soft); margin-top: 2px; line-height: 1.35; }
+.ring.right > div { border-left-color: var(--violet); }
+.core { position: relative; height: 380px; border-radius: 24px; border: 3px dashed var(--teal); display: grid; place-items: center; background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(15,143,128,.05) 14px 28px); }
+.core::before { content: "THE HARNESS"; position: absolute; top: 14px; left: 0; right: 0; text-align: center; font: 700 14px var(--mono); letter-spacing: .2em; color: var(--teal); }
+.core .llm { width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center; text-align: center; background: var(--ink); color: #fff; font: 700 30px var(--display); box-shadow: 0 0 0 10px rgba(29,42,68,.08); }
+.core .llm small { display: block; font: 15px var(--sans); color: #a49dd0; margin-top: 4px; }
+
+/* week overview */
+.lane { display: grid; grid-template-columns: 170px repeat(4, 1fr); gap: 14px; align-items: center; margin-bottom: 18px; }
+.lane-name { font: 600 14px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--violet-deep); }
+.lane-name small { display: block; margin-top: 4px; font: 14px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
+.box { position: relative; padding: 16px 16px; border-radius: 12px; background: var(--card); border: 2px solid var(--rule); min-height: 112px; }
+.box b { display: block; font: 700 21px var(--display); }
+.box span { display: block; margin-top: 4px; font-size: 15.5px; color: var(--ink-soft); line-height: 1.35; }
+.box.api { border-color: var(--teal); background: var(--teal-wash); }
+.box.db { border-color: var(--rose); }
+.box.llm { border-color: var(--violet); background: var(--violet-wash); }
+.box:not(:last-child)::after { content: "→"; position: absolute; right: -16px; top: 50%; transform: translateY(-50%); font: 700 20px var(--display); color: var(--ink-soft); }
+
+/* checklist */
+.check { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 30px; }
+.check li { display: grid; grid-template-columns: 30px 1fr; font-size: 20px; line-height: 1.4; color: var(--ink); }
+.check li::before { content: "☐"; color: var(--violet); font-size: 22px; line-height: 1.25; }
+
+/* controls */
+.controls { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 18px; font: 13px var(--mono); color: #a49dd0; }
+.mid-ctl { display: flex; gap: 14px; align-items: center; }
+.right-ctl { justify-self: end; display: flex; gap: 8px; }
+.controls button { font: inherit; color: #e9e4ff; background: rgba(233,228,255,.08); border: 1px solid rgba(233,228,255,.16); border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+.controls button:hover { border-color: var(--gold); color: var(--gold); }
+.progress { position: fixed; left: 0; right: 0; bottom: 52px; height: 3px; background: rgba(233,228,255,.08); }
+.progress i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s ease; }
+:fullscreen .controls, :fullscreen .progress { opacity: 0; } :fullscreen .controls:hover { opacity: 1; } :fullscreen .viewport { inset: 0; }
+
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: none; }
+  .viewport { position: static; display: block; }
+  .stage { transform: none; height: auto; }
+  .slide { display: flex !important; position: relative; width: 1280px; height: 720px; box-shadow: none; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide *, .slide { animation: none !important; }
+  .controls, .progress { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage" id="stage"></div></div>
+<nav class="controls">
+  <span>Week 3 · Harness Engineering</span>
+  <div class="mid-ctl"><button data-go="prev">←</button><span id="counter"></span><button data-go="next">→</button></div>
+  <div class="right-ctl"><button data-go="full">⛶ F</button><button data-go="print">PDF</button></div>
+</nav>
+<div class="progress"><i id="bar"></i></div>
+
+<script>
+// ------------------------------------------------------------------ the deck
+// Each slide is one object. `demo` adds a tag saying which step of the
+// visualizer (python server.py → http://127.0.0.1:8773) to switch to.
+// Every code block is copied from the files in harness/ (a few lines are
+// left out to fit, marked ...), so what students see here is what they run.
+const P0 = "00 · The brittle agent", P1 = "01 · Kill it mid-run", P2 = "02 · Durable execution",
+      P3 = "03 · Code mode + sandbox", P4 = "04 · Memory", P5 = "05 · Handoffs",
+      P6 = "06 · Supervision", P7 = "07 · Human in the loop";
+
+const SLIDES = [
+  { t: "title" },
+  { t: "statement", text: "The model decides the next step. The harness owns execution.",
+    sub: "Agent systems are workflow systems. This week we don't build a smarter agent. We build the runtime around a boring one, so it survives production." },
+  { t: "harness" },
+  { t: "agenda" },
+  { t: "table", lbl: "The problem", title: "A demo agent dies seven ways", head: ["In production…", "the harness adds", "step"], rows: [
+    ["The process crashes", "a journal: checkpoint and resume", "1 · 2"],
+    ["The model runs any code", "a sandbox: another process, a timeout", "3"],
+    ["The context grows forever", "a token budget and a summary", "4"],
+    ["One agent holds every power", "agents as data, and handoffs", "5"],
+    ["Sub-agents fail", "a supervisor that degrades, not dies", "6"],
+    ["Approval blocks the server", "durable suspend and resume", "7"],
+  ], note: "<b>None of these are bugs in the agent.</b> They are the difference between a script and a harness." },
+  { t: "code", lbl: "The spine", title: "Every step fills in one line", file: "the whole week, in one loop",
+    caption: "This is where we are going. Each step of the week adds one of these lines around the same model call.",
+    code: `def run_workflow(workflow_id, task):
+    wf = Workflow(workflow_id)                  # 2  the journal
+    while not done:
+        context = build_context(...)            # 4  memory
+        message = wf.step("model-N", model_turn) # 2  checkpointed
+        for call in tool_calls(message):
+            if call.name == "handoff": ...      # 5  switch the driver
+            if call.name in NEEDS_APPROVAL:     # 7  suspend for a person
+                ...
+            wf.step("tool-ID", run_tool, call)  # 2, 3  once, in a sandbox`, hl: [5, 10] },
+  { t: "points", lbl: "In class", title: "How to use the visualizer", points: [
+    ["python server.py", "Open http://127.0.0.1:8773, pick a step, press Enter. These slides are at /slides/."],
+    ["Replay or Live", "Replay needs no API key, and the tools run for real: the sandbox runs the code, the journal is really written, emails land in the outbox."],
+    ["Watch three things", "The diagram: which function runs. The code: which line. The Data panel: the outbox, the journal, the sandbox, the token chart, the plan."],
+    ["Every step also runs alone", "cd harness, then python step2_durable.py"],
+  ] },
+  { t: "code", lbl: "The scenario", title: "A boring support desk", file: "harness/tools.py",
+    caption: "The agent is a crash-test dummy, the same every step. Fake tools, real consequences: two of them change the world and can't be taken back.",
+    code: `#   safe:       classify_item  search_knowledge_base  get_charges  draft_reply  run_code
+#   dangerous:  send_reply     (emails a customer)
+#               issue_refund   (moves real money)
+
+# Note the planted duplicate: ch_001 and ch_002 are the same charge.
+CHARGES = {
+    "cus_88121": [
+        {"id": "ch_001", "amount": 4900, "date": "2026-05-01", ...},
+        {"id": "ch_002", "amount": 4900, "date": "2026-05-01", ...},
+        {"id": "ch_003", "amount": 1500, "date": "2026-04-18", ...},
+    ],
+}
+
+OUTBOX = []      # every email sent
+REFUNDS = []     # every refund issued`, hl: [2, 3, 14, 15] },
+
+  // ---------------------------------------------------------------- 00
+  { t: "section", n: "00", title: "The brittle agent", sub: "A while loop with an LLM in the middle", pain: "Why does it work in a demo and die in production?" },
+  { t: "code", lbl: P0, title: "The loop you already know", demo: "Step 0", file: "harness/step0_brittle_agent.py",
+    caption: "Think, act, observe. It works. Now read it again as an operator: where does the state live, who checks the tools, and what does each turn cost?",
+    code: `def brittle_agent(task):
+    messages = [                                       # ALL the state: one list, in memory
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": task},
+    ]
+    by_name = {tool.__name__: tool for tool in TOOLS}
+
+    for step in range(MAX_STEPS):
+        reply = chat(messages, TOOLS)                  # think
+        messages.append(reply.message)
+        if not reply.tool_calls:
+            return reply.text                          # no tools: the answer
+
+        for call in reply.tool_calls:                  # act: no checks, no approval
+            result = by_name[call.name](**call.args)
+            messages.append(tool_result(call, result)) # observe`, hl: [2, 14, 15] },
+  { t: "compare", lbl: P0, title: "A script, or a harness?", cols: [
+    { h: "A script with an LLM", tone: "violet", items: ["State is a variable in memory", "Tools run the moment the model asks", "The prompt is every message, forever", "One agent, every power", "“Works on my machine”"] },
+    { h: "A harness", tone: "teal", items: ["State is on disk, step by step", "Every call goes through one boundary", "The context is built fresh each turn", "Agents are data, with least privilege", "Pauses, crashes and restarts are normal"] },
+  ], note: "LangGraph, Mastra, Temporal and the agent SDKs sell you the right column. <b>Today you build the tiny version</b>, so you know what they do." },
+
+  // ---------------------------------------------------------------- 01
+  { t: "section", n: "01", title: "Kill it mid-run", sub: "Ctrl-C, out of memory, a deploy", pain: "What happens if the process dies after a side effect?" },
+  { t: "code", lbl: P1, title: "Pull the plug after email #2", demo: "Step 1", file: "harness/step1_kill_it.py",
+    caption: "The same agent. One extra line in the loop is the demo's Ctrl-C. Then we restart it, the only way a script can: from the beginning.",
+    code: `def run(task):
+    crash_after_emails(2)                              # 💥 the plug comes out after email #2
+    try:
+        brittle_agent(task)
+    except Crash:
+        pass                                           # the process is dead. Restart it:
+
+    answer = brittle_agent(task)                       # same task, empty memory
+    return f"{answer}\\n\\n{world()}"
+
+# ... and inside the loop, after every tool:
+            pull_the_plug()                            # 💥 demo: where the crash lands`, hl: [2, 8] },
+  { t: "code", lbl: P1, title: "A crash nobody can catch", file: "harness/tools.py",
+    caption: "Crash is a BaseException, like KeyboardInterrupt: no “except Exception” in the agent can swallow it. That is what a real kill looks like.",
+    code: `class Crash(BaseException):
+    """Stands for Ctrl-C, an out-of-memory kill or a deploy: the process just dies.
+    A BaseException, like KeyboardInterrupt, so no \`except Exception\` can catch it."""
+
+
+def pull_the_plug():
+    """Demo only. Once that many emails are out, the process 'dies', right here.
+    It happens once: the restarted process runs normally."""
+    global CRASH_AFTER_EMAILS
+    if CRASH_AFTER_EMAILS is not None and len(OUTBOX) >= CRASH_AFTER_EMAILS:
+        CRASH_AFTER_EMAILS = None
+        raise Crash(f"Process killed after email #{len(OUTBOX)}")`, hl: [1] },
+  { t: "statement", text: "5 emails. 9 LLM calls. Two customers got it twice.",
+    sub: "The messages list died with the process, so the restart did everything again: every model call paid twice, and item-1 and item-2 emailed twice. Retrying is not recovering." },
+  { t: "points", lbl: P1, title: "Durability is not “save the messages”", points: [
+    ["Lost state", "Everything the agent knew was a Python list. The crash took it."],
+    ["Paid twice", "Every LLM call before the crash runs again. On a long task, that is real money."],
+    ["Done twice", "The hard one. You must know WHICH side effects already happened, so you never repeat them."],
+  ], note: "<b>The shift:</b> stop thinking in “agent calls”. Think in checkpointed steps you can replay, resume and retry safely." },
+
+  // ---------------------------------------------------------------- 02
+  { t: "section", n: "02", title: "Durable execution", sub: "The emotional center of the week", pain: "Same crash. This time nothing is lost, and nothing happens twice." },
+  { t: "code", lbl: P2, title: "A workflow is a list of steps", file: "harness/durable.py",
+    caption: "wf.step(name, fn) runs fn once, ever. Its result goes into a journal on disk. Run the same workflow again and finished steps come back from the journal instead of running.",
+    code: `class Workflow:
+    def __init__(self, workflow_id):
+        self.id = workflow_id
+        self.journal = RUNS / f"{workflow_id}.jsonl"
+        self.done = self.load()                     # step name -> its saved result
+
+    def step(self, name, fn, *args):
+        """Run fn once. If it finished before a crash, return its saved result."""
+        if name in self.done:
+            return self.cached(name)                # from the journal: nothing runs
+        result = fn(*args)
+        self.save(name, result)                     # only now is the step "done"
+        return result
+
+    def save(self, name, result):
+        self.done[name] = result
+        self.journal.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.journal, "a") as file:       # append only: never rewrite
+            file.write(json.dumps({"step": name, "result": result}) + "\\n")`, hl: [9, 10, 12] },
+  { t: "code", lbl: P2, title: "The same loop, every call a step", demo: "Step 2", file: "harness/step2_durable.py",
+    caption: "Two lines changed from step 1: the model call and the tool call each go through wf.step(). The restart uses the SAME workflow id: resume, don't start over.",
+    code: `def support_workflow(workflow_id, task):
+    wf = Workflow(workflow_id)                         # opens the journal, if there is one
+    messages = [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": task},
+    ]
+
+    for turn in range(MAX_STEPS):
+        message = wf.step(f"model-{turn}", model_turn, messages)
+        messages.append(message)
+        calls = tool_calls(message)
+        if not calls:
+            return message["content"]
+
+        for call in calls:
+            result = wf.step(f"tool-{call.id}", run_tool, call)
+            messages.append(tool_result(call, result))
+            pull_the_plug()                            # 💥 demo: where the crash lands`, hl: [2, 9, 16] },
+  { t: "code", lbl: P2, title: "What is on disk", file: "harness/runs/support-001.jsonl",
+    caption: "One JSON line per finished step. A model step saves the reply; a tool step saves the result. Append only, so a crash loses at most the step in flight. You can read it, grep it, diff it.",
+    code: `{"step": "model-0", "result": {"role": "assistant", "tool_calls": [... classify_item ...]}}
+{"step": "tool-call_1", "result": "item-1 is billing."}
+{"step": "tool-call_2", "result": "item-2 is technical."}
+...
+{"step": "model-3", "result": {"role": "assistant", "tool_calls": [... send_reply x3 ...]}}
+{"step": "tool-call_10", "result": "Sent draft-item-1 to the customer of item-1."}
+{"step": "tool-call_11", "result": "Sent draft-item-2 to the customer of item-2."}
+                                           💥 crash · restart · same id
+{"step": "tool-call_12", "result": "Sent draft-item-3 to the customer of item-3."}
+{"step": "model-4", "result": {"role": "assistant", "content": "All three items ..."}}`, hl: [6, 7, 9] },
+  { t: "statement", text: "Restart, same id: 15 steps from the journal. 3 emails. 5 LLM calls.",
+    sub: "The restarted workflow walks the journal: every finished model call and tool call comes back from disk. Real work resumes at tool-call_12, the 3rd email. Nobody got anything twice." },
+  { t: "points", lbl: P2, title: "The fine print, said out loud", points: [
+    ["Determinism", "The code BETWEEN steps runs again on resume, so it must do the same thing every time. The model, the tools and the clock go INSIDE steps."],
+    ["The step in flight", "A step that never finished runs again. If it was half-way through sending an email, that email can go twice: at-least-once."],
+    ["Idempotency keys", "So risky tools take a key (the step name): the email or payment API ignores a repeat. Now it is exactly-once, end to end."],
+    ["Code versions", "Changing the code while a workflow is half done changes the replay. Real engines pin workflows to a version."],
+  ], dense: true },
+  { t: "table", lbl: P2, title: "In production", head: ["Tool", "Same idea, called…", "Notes"], rows: [
+    ["Temporal", "activities + event history", "the classic; a cluster to run"],
+    ["DBOS", "steps + workflows", "a library on top of Postgres"],
+    ["Inngest", "step.run()", "hosted; functions over HTTP"],
+    ["Restate", "durable handlers", "a single binary"],
+    ["Cloudflare Workflows", "step.do()", "on Workers"],
+  ], plain: true, note: "Different hosting, same core: <b>event-sourced, checkpointed, resumable execution.</b> You just wrote it in 40 lines." },
+
+  // ---------------------------------------------------------------- 03
+  { t: "section", n: "03", title: "Code mode, in a sandbox", sub: "Let the model write code. Then contain it.", pain: "What happens when the model runs code we didn't write?" },
+  { t: "compare", lbl: P3, title: "A chain of calls, or one program?", cols: [
+    { h: "Tool by tool", tone: "violet", items: ["get_charges → the model reads them", "compare → the model reads the result", "compute → the model does math in its head", "Every hop is a round trip, and tokens"] },
+    { h: "Code mode", tone: "teal", items: ["The model writes ONE short program", "Loops, grouping, math: in Python", "Only the final result comes back", "Models have read far more code than tool calls"] },
+  ], note: "Cloudflare's Code Mode and CodeAct found the same: fewer steps, better answers. <b>The catch: now we run code a model wrote.</b> That is why the sandbox exists." },
+  { t: "code", lbl: P3, title: "run_code is just another tool", file: "harness/tools.py",
+    caption: "The docstring is the API reference the model reads. The data goes in as a copy: the program gets data, never a connection to anything.",
+    code: `def run_code(code: str) -> str:
+    """Run a short Python program to look up and analyze data, in a sandbox.
+    Inside the program you can call:
+        tools.get_charges(customer_id)      -> [{id, amount, date, description}]
+        tools.search_knowledge_base(query)  -> [matching articles]
+    Amounts are in cents.
+    No imports, no files, no network. Put your answer in a variable named \`result\`."""
+    data = {"charges": CHARGES, "knowledge_base": KNOWLEDGE_BASE}
+    return json.dumps(run_in_sandbox(code, data))`, hl: [7, 8] },
+  { t: "code", lbl: P3, title: "The boundary: another process", file: "harness/sandbox.py",
+    caption: "Never in our process. A separate Python with a hard timeout: even “while True: pass” gets killed. One JSON value in, one JSON value out.",
+    code: `def run_in_sandbox(code, data):
+    job = json.dumps({"code": code, "data": data})
+    try:
+        done = subprocess.run(
+            [sys.executable, "-I", str(RUNNER)],     # -I: ignore env vars and user site
+            input=job, capture_output=True, text=True, timeout=TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": f"Timed out after {TIMEOUT}s: killed."}
+
+    if done.returncode != 0:
+        return {"ok": False, "error": done.stderr.strip()[-400:]}
+    return json.loads(done.stdout)`, hl: [5, 6, 8] },
+  { t: "code", lbl: P3, title: "Inside: almost nothing", file: "harness/sandbox_runner.py",
+    caption: "The program sees a short list of safe builtins and a tools object. No __import__, no open, no eval. Any error becomes a structured result, not a crash.",
+    code: `SAFE = ["abs", "all", "any", "bool", "dict", "enumerate", "filter", "float", "int",
+        "isinstance", "len", "list", "map", "max", "min", "range", "round", "set",
+        "sorted", "str", "sum", "tuple", "zip", "Exception", "KeyError", "ValueError"]
+SAFE_BUILTINS = {name: getattr(builtins, name) for name in SAFE}
+# Not in the list: __import__, open, eval, exec, getattr, globals ... so no way out.
+
+scope = {
+    "__builtins__": SAFE_BUILTINS,
+    "tools": Tools(job["data"]),
+    ...
+}
+try:
+    exec(job["code"], scope)
+    answer = {"ok": True, "result": scope.get("result"), "logs": logs}
+except BaseException as error:
+    answer = {"ok": False, "error": f"{type(error).__name__}: {error}", "logs": logs}`, hl: [7, 16] },
+  { t: "code", lbl: P3, title: "The guardrails, no agent needed", file: "$ python sandbox.py",
+    caption: "Run it yourself. Each line is a program a model might write, and what the harness hands back.",
+    code: `1. code mode      {'ok': True, 'result': 49.0}
+2. endless loop   {'ok': False, 'error': 'Timed out after 2s: killed.'}
+3. import os      {'ok': False, 'error': 'ImportError: __import__ not found'}
+4. open a file    {'ok': False, 'error': "NameError: name 'open' is not defined"}
+5. a bug          {'ok': False, 'error': "NameError: name 'charges' is not defined"}`, hl: [2, 3, 4] },
+  { t: "statement", text: "The bug is just a tool result. The model fixes its own code.",
+    sub: "In step 3 the first program asks for charge[\"amount_cents\"]. The sandbox answers KeyError: 'amount_cents'. The model reads it, writes charge[\"amount\"], and gets $49.00. Self-correction, for free." },
+  { t: "points", lbl: P3, title: "Be honest about the boundary", points: [
+    ["exec() is not security", "Restricted builtins stop mistakes, not attackers. Python has many ways out of a namespace."],
+    ["Production: a throwaway machine", "e2b, Daytona, Modal, Cloudflare Sandbox, Fly, Vercel Sandbox, Firecracker micro-VMs."],
+    ["The harness's job stays the same", "Every dangerous capability goes through ONE mediated boundary. How strong it is, is a deployment choice."],
+    ["Read in, write out", "The program only READS. Side effects (send_reply) stay normal durable steps, so step 2 still holds."],
+  ], dense: true },
+
+  // ---------------------------------------------------------------- 04
+  { t: "section", n: "04", title: "Memory and context", sub: "Context is a runtime decision, not a chat log", pain: "What happens when the context grows forever?" },
+  { t: "table", lbl: P4, title: "Memory is not one thing", head: ["", "What it is", "Where it lives"], rows: [
+    ["History", "everything that happened", "the journal (step 2): kept, never all sent"],
+    ["State", "what matters from older work", "a running summary"],
+    ["Context", "what the model sees THIS turn", "built fresh, every call"],
+  ], plain: true, note: "Steps 0–3 treat all three as one list, and send all of it on every call. <b>Separate them.</b>" },
+  { t: "code", lbl: P4, title: "Hydrate the context", file: "harness/memory.py",
+    caption: "Rules, then the task (pinned: it is never summarized away), then the summary, then only the recent turns, word for word.",
+    code: `def build_context(system, task, summary, turns):
+    """The system prompt, the task (pinned: never summarized away),
+    the summary of older work, then the recent turns word for word."""
+    context = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": task},
+    ]
+    if summary:
+        note = f"Summary of the work so far:\\n{summary}"
+        context.append({"role": "system", "content": note})
+    for turn in turns:
+        context += turn
+    return context`, hl: [6, 9, 10] },
+  { t: "code", lbl: P4, title: "Compact by tokens, in whole turns", file: "harness/memory.py",
+    caption: "Over budget? Peel the oldest turns into the summary until the rest fit. A turn is a reply plus its tool results, so a tool call is never split from its answer.",
+    code: `MAX_CONTEXT_TOKENS = 700    # compact once the recent turns pass this,
+KEEP_CONTEXT_TOKENS = 300   # down to about this. Small, so a short task compacts.
+
+
+def estimate_tokens(turns):
+    """About 4 characters per token. Good enough to decide when to compact."""
+    return len(json.dumps(turns)) // 4
+
+
+def compact(turns, summary):
+    """Move the oldest turns into the summary until the rest fit the budget.
+    Whole turns only: a tool call is never split from its result."""
+    old = []
+    while len(turns) > 1 and estimate_tokens(turns) > KEEP_CONTEXT_TOKENS:
+        old.append(turns.pop(0))
+    return summarize(old, summary)`, hl: [14, 15, 16] },
+  { t: "code", lbl: P4, title: "The loop keeps turns, not messages", demo: "Step 4", file: "harness/step4_memory.py",
+    caption: "Each pass: compact if needed, build the context, call the model over the CONTEXT only. Same tools, same task, five items.",
+    code: `def memory_agent(task):
+    turns = []          # the recent turns: each is [assistant message, tool results...]
+    summary = ""        # everything older, compressed
+
+    for step in range(MAX_STEPS):
+        if estimate_tokens(turns) > MAX_CONTEXT_TOKENS:
+            summary = compact(turns, summary)           # old turns -> the summary
+
+        context = build_context(SYSTEM, task, summary, turns)
+        reply = chat(context, TOOLS)                    # the model sees the context only
+        if not reply.tool_calls:
+            return reply.text
+
+        turn = [reply.message]
+        for call in reply.tool_calls:
+            turn.append(tool_result(call, run_tool(call)))
+        turns.append(turn)`, hl: [6, 7, 9, 10] },
+  { t: "statement", text: "Call 16: 751 tokens sent. Sending everything: 1,798, and climbing.",
+    sub: "The built context saws up and down, compaction after compaction. “Send everything” only goes up. The agent still finished all five items, because the summary kept the facts: ids, drafts, what was sent." },
+  { t: "points", lbl: P4, title: "Context engineering, in production", points: [
+    ["Budget by tokens, not turns", "Models batch many tool calls into one turn. Turns are a bad proxy for size."],
+    ["Layers", "A sliding window, a summary buffer (ours), a structured state object, and retrieval: pull only the memories this step needs."],
+    ["Summaries lose things", "Keep hard facts (ids, amounts, what was sent) in structured State, not only prose."],
+    ["The tools", "LangGraph and Mastra memory modules, mem0, and Claude Code's /compact."],
+  ], dense: true },
+
+  // ---------------------------------------------------------------- 05
+  { t: "section", n: "05", title: "Routing and handoffs", sub: "Control moves sideways", pain: "What happens when one agent handles every kind of task?" },
+  { t: "statement", text: "Honestly? Usually nothing bad. You probably don't need multi-agent.",
+    sub: "Our one agent already handles billing, bugs and sales. A handoff earns its keep when the other agent is a different THING: a power the first shouldn't have, a stricter policy, another team's code." },
+  { t: "code", lbl: P5, title: "An agent is data", file: "harness/agents.py",
+    caption: "A name, a system prompt, a list of tools. The same loop runs any of them. Look at what triage does NOT get: issue_refund.",
+    code: `@dataclass
+class Agent:
+    name: str
+    system: str
+    tools: list
+
+
+TRIAGE = Agent(
+    name="triage",
+    system="""You are a support triage agent. ...
+You are NOT allowed to issue refunds. If the customer needs money moved back,
+hand off with handoff(to="billing", reason=...). ...""",
+    tools=[classify_item, run_code, draft_reply, send_reply, handoff],
+)
+
+BILLING = Agent(
+    name="billing",
+    system="""You are the billing and refunds specialist. ...""",
+    tools=[run_code, issue_refund, draft_reply, send_reply],
+)`, hl: [13, 19] },
+  { t: "code", lbl: P5, title: "The harness catches handoff()", demo: "Step 5", file: "harness/step5_handoff.py",
+    caption: "handoff is never run as a tool. The harness swaps the driver: new system prompt, new tools, SAME conversation. Billing sees everything triage found.",
+    code: `    for step in range(MAX_STEPS):
+        reply = chat(messages, agent.tools)               # this agent's tools only
+        messages.append(reply.message)
+        if not reply.tool_calls:
+            return reply.text
+
+        for call in reply.tool_calls:
+            if call.name == "handoff":                    # the harness catches it
+                agent = take_handoff(agent, call)
+                messages[0] = {"role": "system", "content": agent.system}
+                result = (f"You are now the {agent.name} specialist. "
+                          "Take over and FINISH the task: call the tools you need.")
+            else:
+                result = run_tool(agent, call)
+            messages.append(tool_result(call, result))`, hl: [8, 9, 10] },
+  { t: "code", lbl: P5, title: "Least privilege, in code", file: "harness/step5_handoff.py",
+    caption: "Not having the tool in the list is a request. Refusing to run it is a guarantee. Even if the model invents a call to issue_refund, triage can't run it.",
+    code: `def run_tool(agent, call):
+    """Run a tool, but only one THIS agent was given. Least privilege, in code."""
+    by_name = {tool.__name__: tool for tool in agent.tools}
+    if call.name not in by_name:
+        return f"Error: the {agent.name} agent has no tool called {call.name}"
+    return by_name[call.name](**call.args)
+
+# What happened (Replay):
+# triage:   classify_item → run_code → handoff(to="billing", "ch_002 duplicates ch_001")
+# billing:  run_code (checks it again) → issue_refund(ch_002, 4900) → draft → send`, hl: [4, 5] },
+  { t: "compare", lbl: P5, title: "Handoff, or sub-agent?", cols: [
+    { h: "Handoff · step 5", tone: "teal", items: ["Transfers CONTROL", "Lateral: triage → billing", "One conversation, a new driver", "For isolation and ownership"] },
+    { h: "Sub-agent · step 6", tone: "gold", items: ["The parent KEEPS control", "Hierarchical: called like a function", "Each child in its own fresh context", "For parallel, independent work"] },
+  ], note: "In production: the OpenAI Agents SDK and LangGraph model handoffs just like this, as a tool that swaps the active agent. Across servers or teams: <b>A2A</b>, or MCP." },
+
+  // ---------------------------------------------------------------- 06
+  { t: "section", n: "06", title: "Supervision", sub: "Plan, fan out, fan in", pain: "What happens when sub-agents fail?" },
+  { t: "code", lbl: P6, title: "Four phases, one function", demo: "Step 6", file: "harness/step6_supervisor.py",
+    caption: "The plan is a first-class artifact (JSON you can show, save and check). The investigators run in parallel threads, each in its own context. Then one reply.",
+    code: `def run(task):
+    plan = make_plan(task)                                        # 1. plan
+
+    with ThreadPoolExecutor() as pool:                            # 2. fan out, in parallel
+        running = [pool.submit(investigate, step["agent"], step["objective"])
+                   for step in plan]
+
+    findings, failed = [], []
+    for step, future in zip(plan, running):                       # 3. fan in
+        try:
+            findings.append(f"[{step['agent']}] {future.result()}")
+        except Exception:
+            failed.append(step["agent"])                          # degrade, don't die
+
+    reply = synthesize(task, findings, failed)                    # 4. one reply
+    return f"{reply}\\n\\n({len(findings)} of {len(plan)} investigators reported)"`, hl: [4, 5, 12, 13] },
+  { t: "code", lbl: P6, title: "An investigator: fresh and read-only", file: "harness/step6_supervisor.py",
+    caption: "Its own conversation, so the parent never drowns in three areas of tool noise. Read-only tools, so running it again is safe. And a switch to make it crash on demand.",
+    code: `CHAOS_FAIL = "technical"    # demo: this one crashes. Set "" for a clean run.
+
+
+def investigate(agent, objective):
+    """One investigator: a fresh conversation, read-only tools, a short report."""
+    if agent == CHAOS_FAIL:
+        raise RuntimeError(f"the {agent} investigator crashed")
+    system, tools = INVESTIGATORS[agent]
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": objective},
+    ]
+    return run_agent(messages, tools)`, hl: [1, 9, 10, 11, 12] },
+  { t: "statement", text: "One investigator crashed. The customer still got an answer.",
+    sub: "Billing and sales reported; technical didn't. The supervisor didn't crash: it noted the gap, and the reply covers billing and pricing, and promises a follow-up on Safari. 2 of 3 investigators reported." },
+  { t: "points", lbl: P6, title: "When supervision earns its keep", points: [
+    ["Context isolation", "Each child returns a short report, not its whole transcript."],
+    ["Parallelism", "Independent sub-tasks run at the same time."],
+    ["It costs more", "More calls and more tokens. Run the same task with CHAOS_FAIL = \"\" and with one agent: let your evals decide."],
+    ["At scale", "Children become durable child workflows on a queue: bounded concurrency, their own retries. Anthropic calls this orchestrator-worker."],
+  ], dense: true },
+
+  // ---------------------------------------------------------------- 07
+  { t: "section", n: "07", title: "Human in the loop", sub: "Where the whole week comes together", pain: "What happens when the agent needs approval tomorrow?" },
+  { t: "code", lbl: P7, title: "The naive version", file: "don't do this",
+    caption: "A person may answer in thirty seconds or three days. You can't hold a process open that long, and if it dies while it waits, the task is gone.",
+    code: `for call in reply.tool_calls:
+    if call.name == "issue_refund":
+        answer = input("Approve the refund? [y/n] ")   # the server waits... and waits
+        if answer != "y":
+            continue
+    result = run_tool(call)
+
+# Holds a thread. Dies on restart. Can't wait a week.`, hl: [3] },
+  { t: "code", lbl: P7, title: "Suspend: return, keep nothing", demo: "Step 7", file: "harness/step7_approval.py",
+    caption: "A tool in NEEDS_APPROVAL checks the journal for an answer. None yet? The workflow RETURNS. No loop, no thread, nothing in memory.",
+    code: `NEEDS_APPROVAL = {"issue_refund"}       # tools a person must approve first
+
+        for call in calls:
+            if call.name in NEEDS_APPROVAL:
+                approved = wf.recv("approval")         # None: nobody has answered yet
+                if approved is None:
+                    return f"{WAITING} for a person: {describe(call)}"     # suspend
+                if not approved:
+                    messages.append(tool_result(call, REJECTED))
+                    continue
+            result = wf.step(f"tool-{call.id}", run_tool, call)
+            messages.append(tool_result(call, result))`, hl: [5, 6, 7] },
+  { t: "code", lbl: P7, title: "Resume: the answer is in the journal", file: "harness/step7_approval.py + durable.py",
+    caption: "send() writes the decision into the journal, whenever it comes. Then the same workflow id runs again: every finished step comes back from disk, and recv() now has the answer.",
+    code: `def run(task):
+    workflow_id = "refund-cus_88121"
+    status = refund_workflow(workflow_id, task)        # runs until it needs a person
+    if not status.startswith(WAITING):
+        return status
+
+    # Suspended. No loop, no thread, nothing in memory: the server could
+    # restart now, and the person could answer next week.
+    send(workflow_id, "approval", person_approves(status))
+
+    answer = refund_workflow(workflow_id, task)        # resume from the journal
+    return f"{answer}\\n\\n{world()}"
+
+
+def send(workflow_id, topic, value):
+    Workflow(workflow_id).save(f"message:{topic}", value)`, hl: [9, 11] },
+  { t: "statement", text: "No: no money moved. Yes: $49.00, once, after the yes.",
+    sub: "Run it twice. Answer N: the agent tells the customer it needs a manual review. Answer Y: run_code and the model calls come back from the journal, then issue_refund runs, exactly once. The pause survives anything: it is just a line on disk." },
+  { t: "table", lbl: P7, title: "In production", head: ["Tool", "The pause is called…"], rows: [
+    ["Temporal", "a signal (and await condition)"],
+    ["Inngest", "step.waitForEvent()"],
+    ["DBOS", "DBOS.recv() / DBOS.send()"],
+    ["Cloudflare Workflows", "step.waitForEvent()"],
+    ["HumanLayer", "an approval layer for tool calls"],
+  ], plain: true, note: "The same primitive can gate a <b>plan</b> instead of a tool: “approve the plan before anything runs”." },
+
+  // ---------------------------------------------------------------- wrap up
+  { t: "week" },
+  { t: "table", lbl: "You built a harness", title: "Seven ideas, eight files", head: ["Capability", "Our file", "What you'd reach for"], rows: [
+    ["Durable execution", "durable.py", "Temporal · DBOS · Inngest · Restate"],
+    ["Sandboxed code", "sandbox.py", "e2b · Daytona · Modal · Firecracker"],
+    ["Memory & context", "memory.py", "LangGraph · Mastra · mem0"],
+    ["Agents & handoffs", "agents.py", "OpenAI Agents SDK · A2A"],
+    ["Supervision", "step6_supervisor.py", "orchestrator-worker · child workflows"],
+    ["Human approval", "recv() / send()", "signals · waitForEvent · HumanLayer"],
+  ], small: true },
+  { t: "points", lbl: "Practice", title: "Exercises", dense: true, points: [
+    ["Idempotency key", "Give send_reply an idempotency_key (the step name). Crash INSIDE send_reply, after the email. Prove the resume doesn't send twice."],
+    ["Escape the sandbox", "Find a way out of the restricted exec() (hint: an object's __class__). Then explain why a separate process still limits the damage."],
+    ["Structured state", "Next to the summary, keep a dict {item_id: status} that compaction never loses. Put it in the context."],
+    ["One approval per call", "Key recv() by the tool call id, so two refunds need two answers."],
+    ["Durable supervisor", "Make each investigator a wf.step(). Crash after billing reports: does the resume ask billing again?"],
+  ] },
+  { t: "checklist" },
+  { t: "end" },
+];
+
+const AGENDA = [
+  ["00", "The brittle agent", "a while loop with an LLM in it"],
+  ["01", "Kill it mid-run", "lost state, paid twice, sent twice"],
+  ["02", "Durable execution", "a journal: resume, don't repeat"],
+  ["03", "Code mode + sandbox", "one program, another process"],
+  ["04", "Memory and context", "a token budget and a summary"],
+  ["05", "Routing and handoffs", "agents are data; least privilege"],
+  ["06", "Supervision", "plan, fan out, fan in, degrade"],
+  ["07", "Human in the loop", "suspend for days, resume from disk"],
+];
+
+const CHECKLIST = [
+  "Every model call and tool call is a checkpointed step",
+  "A crash + restart resumes with no repeated side effect",
+  "The code between steps is deterministic",
+  "Model-written code runs in another process, with a timeout",
+  "Sandbox errors go back to the model as tool results",
+  "The context is built each turn, under a token budget",
+  "Old turns become a summary; the task stays pinned",
+  "Each agent gets only its own tools, enforced in code",
+  "Parallel sub-agents: a crash degrades the answer, not the run",
+  "Dangerous tools suspend the workflow until a person answers",
+];
+
+// ------------------------------------------------------------------ rendering
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const KW = /\b(def|return|for|in|if|elif|not|or|and|import|from|else|while|lambda|class|try|except|as|with|is|None|True|False|global|raise|pass|continue)\b/g;
+
+function highlight(code, hl = []) {
+  return code.split("\n").map((line, i) => {
+    let body = line, comment = "";
+    const hash = line.search(/#(?![^"]*"[^"]*$)/);
+    if (hash >= 0) { body = line.slice(0, hash); comment = line.slice(hash); }
+    let html = esc(body).replace(/("""|"[^"]*"|'[^']*')/g, "\u0000$1\u0001");
+    html = html.split(/(\u0000[^\u0001]*\u0001)/).map((part) =>
+      part.startsWith("\u0000") ? `<span class="s">${part.slice(1, -1)}</span>` : part.replace(KW, '<span class="k">$1</span>')).join("");
+    if (comment) html += `<span class="c">${esc(comment)}</span>`;
+    return `<span class="l${hl.includes(i + 1) ? " hl" : ""}">${html}</span>`;
+  }).join("");
+}
+
+// The files align trailing comments far to the right, which is nice in an editor
+// and wastes width on a slide. Re-align them just past the longest code in the block.
+function tidy(code) {
+  const parts = code.split("\n").map((line) => {
+    const m = line.match(/^(.*?\S)\s{2,}(#.*)$/);
+    return m && !m[1].trimStart().startsWith("#") ? [m[1], m[2]] : [line, null];
+  });
+  // each run of consecutive commented lines gets its own column
+  const out = [];
+  for (let i = 0; i < parts.length; ) {
+    if (!parts[i][1]) { out.push(parts[i++][0]); continue; }
+    let j = i;
+    while (j < parts.length && parts[j][1]) j++;
+    const col = Math.max(...parts.slice(i, j).map(([body]) => body.length)) + 3;
+    for (; i < j; i++) out.push(parts[i][0].padEnd(col) + parts[i][1]);
+  }
+  return out.join("\n");
+}
+
+// shrink a code block just enough that its longest line fits, and its lines fit the height
+const codeSize = (code) => {
+  const lines = code.split("\n");
+  const byWidth = 740 / (0.61 * Math.max(...lines.map((l) => l.length)));
+  const byHeight = 520 / (1.58 * lines.length);
+  return Math.min(18, Math.floor(Math.min(byWidth, byHeight) * 10) / 10);
+};
+const demoTag = (s) => s.demo ? `<span class="demo">▶ Demo · ${s.demo}</span>` : "";
+const head = (s) => `<header class="hd"><div class="hd-row"><span class="lbl">${s.lbl}</span>${demoTag(s)}</div><h2>${s.title}</h2></header>`;
+const note = (s) => s.note ? `<p class="note">${s.note}</p>` : "";
+
+const RENDER = {
+  title: () => `<div class="title-body">
+      <span class="lbl gold">AI Engineering · Week 3</span>
+      <h1>Stop building scripts.<br><span class="mark-gold">Build the harness.</span></h1>
+      <p class="title-sub">The runtime around an LLM loop that makes it survive production: durable, sandboxed, memory-aware, coordinated, and human-gated. Plain Python, one file per idea.</p>
+      <div class="title-by"><img src="logo-mark.png" alt=""><div><strong>Pouria Jahandideh</strong><span>pjsofts.github.io · AI Engineering</span></div></div>
+    </div>`,
+  statement: (s) => `<div class="mid"><p class="stmt">${s.text}</p>${s.sub ? `<p class="stmt-sub">${s.sub}</p>` : ""}</div>`,
+  section: (s) => `<div class="mid"><span class="sec-n">${s.n}</span><h2>${s.title}</h2><p>${s.sub}</p>${s.pain ? `<p class="pain">“${s.pain}”</p>` : ""}</div>`,
+  agenda: () => `<header class="hd"><span class="lbl">Today</span><h2>Eight steps: the core, then the control plane</h2></header>
+    <ol class="agenda two">${AGENDA.map(([n, t, l], i) => `<li class="${i >= 4 ? "part" : ""}"><span class="n">${n}</span><span><span class="t">${t}</span><span class="l">${l}</span></span></li>`).join("")}</ol>`,
+  harness: () => `<header class="hd"><span class="lbl">The idea</span><h2>The LLM is small. The harness is the app.</h2></header>
+    <div class="harness">
+      <div class="ring"><div><b>State</b><span>a journal on disk, not a list in memory</span></div><div><b>Tools & policy</b><span>every call through one boundary</span></div><div><b>Context</b><span>built fresh for each call</span></div></div>
+      <div class="core"><div class="llm"><div>LLM<small>decides the next step</small></div></div></div>
+      <div class="ring right"><div><b>Routing</b><span>which agent drives, with which powers</span></div><div><b>Supervision</b><span>parallel children, partial failure</span></div><div><b>Approval</b><span>a pause that survives days</span></div></div>
+    </div>`,
+  points: (s) => `${head(s)}<ol class="pts${s.dense ? " dense" : ""}">${s.points.map(([b, r], i) =>
+      `<li><span class="n">${String(i + 1).padStart(2, "0")}</span><span><strong>${b}</strong> <span class="rest">${r}</span></span></li>`).join("")}</ol>${note(s)}`,
+  compare: (s) => `${head(s)}<div class="cmp${s.cols.length === 3 ? " three" : ""}">${s.cols.map((c) =>
+      `<div class="col ${c.tone}"><h3>${c.h}</h3><ul>${c.items.map((i) => `<li>${i}</li>`).join("")}</ul>${c.pre ? `<pre>${esc(c.pre)}</pre>` : ""}</div>`).join("")}</div>${note(s)}`,
+  code: (s) => `<div class="code-grid">
+      <div class="code-copy"><span class="lbl">${s.lbl}</span><h2>${s.title}</h2><p>${s.caption}</p>${demoTag(s)}</div>
+      <div class="term"><div class="term-bar"><i></i><i></i><i></i><span>${s.file}</span></div><div class="term-body" style="font-size:${codeSize(tidy(s.code))}px">${highlight(tidy(s.code), s.hl)}</div></div>
+    </div>`,
+  table: (s) => `${head(s)}<table class="tbl${s.plain ? " plain" : ""}${s.small ? " small" : ""}"><thead><tr>${s.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${s.rows.map((r) => `<tr>${r.map((c, j) => j === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>${note(s)}`,
+  week: () => `<header class="hd"><span class="lbl">The week</span><h2>The whole week on one slide</h2></header>
+    <div class="lane"><div class="lane-name">The core<small>survive a crash</small></div>
+      <div class="box db"><b>0–1 · Brittle</b><span>a loop in memory: killed, it sends twice</span></div>
+      <div class="box api"><b>2 · Durable</b><span>a journal: finished steps never run again</span></div>
+      <div class="box llm"><b>3 · Sandbox</b><span>model code runs in another process</span></div>
+      <div class="box"><b>4 · Memory</b><span>a context built under a token budget</span></div></div>
+    <div class="lane"><div class="lane-name">The control plane<small>who decides what</small></div>
+      <div class="box api"><b>5 · Handoff</b><span>agents are data; the harness swaps the driver</span></div>
+      <div class="box llm"><b>6 · Supervisor</b><span>plan, fan out, fan in, survive a crash</span></div>
+      <div class="box db"><b>7 · Approval</b><span>suspend to disk; resume on a person's yes</span></div>
+      <div class="box"><b>= A harness</b><span>the runtime that can run any agent</span></div></div>
+    <p class="note"><b>The model never changed.</b> Every step changed what happens around one call to chat(): before it, after it, and between two of them.</p>`,
+  checklist: () => `<header class="hd"><span class="lbl">You ship · Week 3</span><h2>A harness that survives production</h2></header>
+    <ul class="check">${CHECKLIST.map((c) => `<li>${c}</li>`).join("")}</ul>
+    <p class="note"><b>Stretch:</b> store the journal in SQLite · an approval page instead of input() · run the sandbox in Docker with no network · a retry policy per step.</p>`,
+  end: () => `<div class="mid end-body"><img src="logo.png" alt=""><h2>Questions?</h2>
+    <p>Then kill your own agent: run step 2 in Live, press Ctrl-C mid-run, start it again, and read the journal.</p></div>`,
+};
+
+const stage = document.getElementById("stage");
+const INK = new Set(["statement", "section", "end"]);
+SLIDES.forEach((s, i) => {
+  const a = document.createElement("article");
+  a.className = `slide s-${s.t}${INK.has(s.t) ? " ink" : ""}`;
+  a.innerHTML = RENDER[s.t](s) + (s.t === "title" ? "" :
+    `<footer class="sfoot"><span class="brand"><img src="logo-mark.png" alt="">Pouria Jahandideh · Week 3 · Harness Engineering</span><span>${String(i + 1).padStart(2, "0")} / ${SLIDES.length}</span></footer>`);
+  stage.append(a);
+});
+
+// ------------------------------------------------------------------ navigation
+const slides = [...document.querySelectorAll(".slide")];
+const N = slides.length;
+let cur = 0;
+const fromHash = () => { const n = parseInt(location.hash.slice(1), 10); return Number.isFinite(n) ? Math.min(Math.max(n - 1, 0), N - 1) : 0; };
+function show(i) {
+  cur = Math.min(Math.max(i, 0), N - 1);
+  slides.forEach((s, j) => s.classList.toggle("on", j === cur));
+  document.getElementById("counter").textContent = `${cur + 1} / ${N}`;
+  document.getElementById("bar").style.width = `${((cur + 1) / N) * 100}%`;
+  history.replaceState(null, "", `#${cur + 1}`);
+}
+function fit() { document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1280, (innerHeight - 52) / 720)); }
+function full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (["ArrowRight", "PageDown", " ", "l"].includes(k)) show(cur + 1);
+  else if (["ArrowLeft", "PageUp", "h"].includes(k)) show(cur - 1);
+  else if (k === "Home") show(0);
+  else if (k === "End") show(N - 1);
+  else if (k === "f" || k === "F") full();
+  else return;
+  e.preventDefault();
+});
+document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
+  const go = b.dataset.go;
+  if (go === "next") show(cur + 1); else if (go === "prev") show(cur - 1); else if (go === "full") full(); else window.print();
+});
+addEventListener("resize", fit);
+addEventListener("hashchange", () => show(fromHash()));
+fit();
+show(fromHash());
+</script>
+</body>
+</html>
