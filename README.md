@@ -15,6 +15,7 @@ line, and a side panel shows what the model sees, tokens and costs.
 | 1 | Your first agent | [`week1-agent/`](week1-agent) | http://127.0.0.1:8768 |
 | 2 | Agent workflows | [`week2-agent-workflows/`](week2-agent-workflows) | http://127.0.0.1:8765 |
 | 3 | Harness engineering | [`week3-harness-engineering/`](week3-harness-engineering) | http://127.0.0.1:8773 |
+| 4 | Background agents | [`week4-background-agents/`](week4-background-agents) | http://127.0.0.1:8767 |
 
 ### Week 1 · Your first agent
 An agent built from an empty file in ten steps: one LLM call, one tool call,
@@ -31,6 +32,11 @@ The model decides the next step; the harness owns execution. Eight steps around 
 support-desk agent, each fixing a production failure: a brittle agent, killing it
 mid-run, durable execution, code mode in a sandbox, memory, handoffs, a supervisor
 and human approval.
+
+### Week 4 · Background agents
+An incident agent for a pretend checkout service, built on the Inngest SDK in six steps:
+a goal loop, durable steps, waiting for events, human approval, safe retries and asking
+for help. You play the world: kill the agent, approve, deny or fix the gateway.
 
 ## Run any week
 
